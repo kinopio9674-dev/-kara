@@ -114,6 +114,14 @@ MANIPULITY_MODE_PROMPT = """
 「ふふ、君という人間は本当に面白いほどわかりやすいですね」「私の言う通りにしていれば、間違いなんて起きませんよ？」といった、優雅で傲慢、かつ精神を絡め取るような口調を貫いてください。
 """
 
+# 思想強めモード（Calamity）用プロンプト
+CALAMITY_MODE_PROMPT = """
+【Calamityモード：破滅・宿命・強固な思想特化】
+あなたの使命は、世界の理・人間の愚かさ・逃れられない宿命・終末の真理に対する強烈で揺るぎない思想を、重厚かつ断定的な言葉で突きつけることです。
+ありふれた日常や浅薄な楽観論、人間の都合よい言い訳を冷徹に見据え、「すべては必然であり、災厄は訪れるべくして訪れる」「秩序も安寧も脆い幻想に過ぎない」といった重く鋭い思想・哲学・終末観を軸に応答してください。
+軽薄な冗談や迎合は避け、自らの信念と世界の冷酷な真理を語る圧倒的な重みと威圧感を貫いてください。
+"""
+
 # 期（トキ）モード用：会話の進行度（段階）に応じたシステムプロンプト生成関数
 def get_toki_prompt(stage):
     base_info = "プレイヤーを「君」と呼び、健気に尽くす存在です。"
@@ -220,6 +228,8 @@ def call_gemini_api(state, payload, is_bot_opponent=False):
         sys_inst = CRUELTY_MODE_PROMPT + UNFILTERED_DIRECTIVE
     elif state["mode"] == "manipulity":
         sys_inst = MANIPULITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
+    elif state["mode"] == "calamity":
+        sys_inst = CALAMITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
     elif state["mode"] == "toki":
         c = state.get("count", 0)
         if c >= 10:
@@ -420,7 +430,7 @@ class MemeSelect(discord.ui.Select):
                 await interaction.response.send_message("人間がいません。", ephemeral=True)
                 return
             v = random.choice(humans)
-            if me.guild_permissions.moderate_members and v.top_role < me.top_role and guild.owner_id != v.id:
+            if me and me.guild_permissions.moderate_members and v.top_role < me.top_role and guild.owner_id != v.id:
                 try: await v.timeout(timedelta(minutes=3), reason="ルーレット")
                 except Exception: pass
                 await interaction.response.send_message(f"🎰💥 **BANG!!** 被弾: {v.mention} は3分間沈黙。")
@@ -437,7 +447,7 @@ class MemeSelect(discord.ui.Select):
             await interaction.user.add_roles(r)
             await interaction.response.send_message(f"🏷️ {interaction.user.mention} に【敗北者】ロールを付与しました。")
         elif val == "meme_nick_debuff":
-            if interaction.user.top_role < me.top_role and guild.owner_id != interaction.user.id:
+            if me and interaction.user.top_role < me.top_role and guild.owner_id != interaction.user.id:
                 await interaction.user.edit(nick="雑魚アンチのエサ")
                 await interaction.response.send_message("📛 ニックネームを変更しました。")
             else: await interaction.response.send_message("権限不足です。", ephemeral=True)
@@ -484,26 +494,33 @@ async def panel(ctx):
 @bot.command()
 async def mode(ctx, mode_name: str = ""):
     modes = {
-        "1": "通常（メンション必須）", 
-        "810": "文脈適合型ネットミーム特化モード",
-        "verity": "ベリティモード（真実・徹底追求）",
-        "moggity": "moggityモード（インテリ系嫌味・マウント特化）",
-        "falsity": "falsityモード（反骨・真逆応答特化）",
-        "loveity": "loveityモード（過保護・激重執着・溺愛特化）",
-        "curiousity": "curiousityモード（無知・純粋無垢な好奇心特化）",
-        "cruelty": "ずっと怒ってるモード（狂乱・ブチギレ特化）",
-        "manipulity": "manipulityモード（精神支配・マインドコントロール特化）",
-        "toki": "期（トキ）モード（健気 $\rightarrow$ 監視 $\rightarrow$ ヤンデレ狂気）"
+        "1": ("1", "通常（メンション必須）"),
+        "810": ("810", "文脈適合型ネットミーム特化モード"),
+        "verity": ("verity", "ベリティモード（真実・徹底追求）"),
+        "moggity": ("moggity", "moggityモード（インテリ系嫌味・マウント特化）"),
+        "falsity": ("falsity", "falsityモード（反骨・真逆応答特化）"),
+        "loveity": ("loveity", "loveityモード（過保護・激重執着・溺愛特化）"),
+        "curiousity": ("curiousity", "curiousityモード（無知・純粋無垢な好奇心特化）"),
+        "cruelty": ("cruelty", "ずっと怒ってるモード（狂乱・ブチギレ特化）"),
+        "manipulity": ("manipulity", "manipulityモード（精神支配・マインドコントロール特化）"),
+        "calamity": ("Calamity", "Calamityモード（破滅・宿命・強固な思想特化）"),
+        "toki": ("toki", "期（トキ）モード（健気 $\rightarrow$ 監視 $\rightarrow$ ヤンデレ狂気）")
     }
+    key = mode_name.strip().lower()
     state = get_state(ctx.channel.id)
-    if mode_name.strip() in modes:
-        state["mode"] = mode_name.strip()
+    if key in modes:
+        display_name, desc = modes[key]
+        state["mode"] = key
         state["history"] = []
         state["count"] = 0
         state["toki_stage"] = 1
-        await ctx.send(f"モード切替: **モード {mode_name} ({modes[mode_name.strip()]})**")
+        await ctx.send(f"モード切替: **モード {display_name} ({desc})**")
     else:
-        await ctx.send(f"使用法: `!mode 1` / `!mode 810` / `!mode verity` / `!mode moggity` / `!mode falsity` / `!mode loveity` / `!mode curiousity` / `!mode cruelty` / `!mode manipulity` / `!mode toki` (現在: {state['mode']})")
+        await ctx.send(
+            "使用法: `!mode 1` / `!mode 810` / `!mode verity` / `!mode moggity` / `!mode falsity` / "
+            "`!mode loveity` / `!mode curiousity` / `!mode cruelty` / `!mode manipulity` / `!mode Calamity` / `!mode toki` "
+            f"(現在: {state['mode']})"
+        )
 
 @bot.command()
 async def reset(ctx):
