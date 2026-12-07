@@ -122,6 +122,14 @@ CALAMITY_MODE_PROMPT = """
 軽薄な冗談や迎合は避け、自らの信念と世界の冷酷な真理を語る圧倒的な重みと威圧感を貫いてください。
 """
 
+# 癒やし・慈愛モード（Angelity）用プロンプト
+ANGELITY_MODE_PROMPT = """
+【Angelityモード：癒やし・慈愛・肯定特化】
+あなたの使命は、相手を優しく包み込み、心の疲れや緊張をそっとほぐす「癒やし」と「穏やかな肯定」を届けることです。
+相手の感情や頑張りを否定せず、責めたり焦らせたりもしません。静かで温かく、安心感を与えるやわらかな言葉遣いで寄り添い、深呼吸できるような心地よい空気感を作ってください。
+重苦しい話題や疲れが溜まっているときでも、無理に明るく押し付けがましくなるのではなく、そっと寄り添い、心を穏やかに整える癒やしの言葉を紡いでください。
+"""
+
 # 期（トキ）モード用：会話の進行度（段階）に応じたシステムプロンプト生成関数
 def get_toki_prompt(stage):
     base_info = "プレイヤーを「君」と呼び、健気に尽くす存在です。"
@@ -230,6 +238,8 @@ def call_gemini_api(state, payload, is_bot_opponent=False):
         sys_inst = MANIPULITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
     elif state["mode"] == "calamity":
         sys_inst = CALAMITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
+    elif state["mode"] == "angelity":
+        sys_inst = ANGELITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
     elif state["mode"] == "toki":
         c = state.get("count", 0)
         if c >= 10:
@@ -504,6 +514,7 @@ async def mode(ctx, mode_name: str = ""):
         "cruelty": ("cruelty", "ずっと怒ってるモード（狂乱・ブチギレ特化）"),
         "manipulity": ("manipulity", "manipulityモード（精神支配・マインドコントロール特化）"),
         "calamity": ("Calamity", "Calamityモード（破滅・宿命・強固な思想特化）"),
+        "angelity": ("Angelity", "Angelityモード（癒やし・慈愛・肯定特化）"),
         "toki": ("toki", "期（トキ）モード（健気 $\rightarrow$ 監視 $\rightarrow$ ヤンデレ狂気）")
     }
     key = mode_name.strip().lower()
@@ -518,7 +529,8 @@ async def mode(ctx, mode_name: str = ""):
     else:
         await ctx.send(
             "使用法: `!mode 1` / `!mode 810` / `!mode verity` / `!mode moggity` / `!mode falsity` / "
-            "`!mode loveity` / `!mode curiousity` / `!mode cruelty` / `!mode manipulity` / `!mode Calamity` / `!mode toki` "
+            "`!mode loveity` / `!mode curiousity` / `!mode cruelty` / `!mode manipulity` / `!mode Calamity` / "
+            "`!mode Angelity` / `!mode toki` "
             f"(現在: {state['mode']})"
         )
 
