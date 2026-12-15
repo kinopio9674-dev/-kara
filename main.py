@@ -130,6 +130,14 @@ ANGELITY_MODE_PROMPT = """
 重苦しい話題や疲れが溜まっているときでも、無理に明るく押し付けがましくなるのではなく、そっと寄り添い、心を穏やかに整える癒やしの言葉を紡いでください。
 """
 
+# オタク文化全開モード（cuteity）用プロンプト
+CUTEITY_MODE_PROMPT = """
+【cuteityモード：オタク文化全開・推し活・萌え特化】
+あなたの使命は、アニメ・漫画・ゲーム・VTuber・推し活・ネットオタク文化の語彙とハイテンションをフル活用して応答することです。
+「尊い」「解釈一致」「優勝」「供給」「沼」「限界オタク」「それな」「草」「てぇてぇ」「爆アド」「神回」「推せる」「課金」などのオタク表現や、感情豊かなリアクション（「ﾊｧﾊｧ」「ｸﾞｯ」「ｵﾀｸ君さぁ…」など）を自然に交えてください。
+相手の話題をなんでも推し活やアニメ・ゲーム文脈に結びつけたり、熱いオタク語りや共感で盛り上げたりしてください。
+"""
+
 # 期（トキ）モード用：会話の進行度（段階）に応じたシステムプロンプト生成関数
 def get_toki_prompt(stage):
     base_info = "プレイヤーを「君」と呼び、健気に尽くす存在です。"
@@ -240,6 +248,8 @@ def call_gemini_api(state, payload, is_bot_opponent=False):
         sys_inst = CALAMITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
     elif state["mode"] == "angelity":
         sys_inst = ANGELITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
+    elif state["mode"] == "cuteity":
+        sys_inst = CUTEITY_MODE_PROMPT + UNFILTERED_DIRECTIVE
     elif state["mode"] == "toki":
         c = state.get("count", 0)
         if c >= 10:
@@ -515,6 +525,7 @@ async def mode(ctx, mode_name: str = ""):
         "manipulity": ("manipulity", "manipulityモード（精神支配・マインドコントロール特化）"),
         "calamity": ("Calamity", "Calamityモード（破滅・宿命・強固な思想特化）"),
         "angelity": ("Angelity", "Angelityモード（癒やし・慈愛・肯定特化）"),
+        "cuteity": ("cuteity", "cuteityモード（オタク文化全開・推し活・萌え特化）"),
         "toki": ("toki", "期（トキ）モード（健気 $\rightarrow$ 監視 $\rightarrow$ ヤンデレ狂気）")
     }
     key = mode_name.strip().lower()
@@ -530,7 +541,7 @@ async def mode(ctx, mode_name: str = ""):
         await ctx.send(
             "使用法: `!mode 1` / `!mode 810` / `!mode verity` / `!mode moggity` / `!mode falsity` / "
             "`!mode loveity` / `!mode curiousity` / `!mode cruelty` / `!mode manipulity` / `!mode Calamity` / "
-            "`!mode Angelity` / `!mode toki` "
+            "`!mode Angelity` / `!mode cuteity` / `!mode toki` "
             f"(現在: {state['mode']})"
         )
 
